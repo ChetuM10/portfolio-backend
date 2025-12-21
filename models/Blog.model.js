@@ -1,5 +1,5 @@
-import mongoose from "mongoose"
-import slugify from "slugify"
+import mongoose from "mongoose";
+import slugify from "slugify";
 
 const blogSchema = new mongoose.Schema(
   {
@@ -48,19 +48,25 @@ const blogSchema = new mongoose.Schema(
       default: 0,
     },
   },
-  { timestamps: true },
-)
+  { timestamps: true }
+);
+
+// Indexes (slug index auto-created via unique:true in schema)
+blogSchema.index({ author: 1 });
+blogSchema.index({ isPublished: 1, publishedAt: -1 });
+blogSchema.index({ category: 1 });
+blogSchema.index({ tags: 1 });
 
 blogSchema.pre("save", function (next) {
   if (this.isModified("title")) {
-    this.slug = slugify(this.title, { lower: true, strict: true })
+    this.slug = slugify(this.title, { lower: true, strict: true });
   }
   if (this.isModified("content")) {
-    const wordsPerMinute = 200
-    const wordCount = this.content.split(/\s+/).length
-    this.readTime = Math.ceil(wordCount / wordsPerMinute)
+    const wordsPerMinute = 200;
+    const wordCount = this.content.split(/\s+/).length;
+    this.readTime = Math.ceil(wordCount / wordsPerMinute);
   }
-  next()
-})
+  next();
+});
 
-export default mongoose.model("Blog", blogSchema)
+export default mongoose.model("Blog", blogSchema);

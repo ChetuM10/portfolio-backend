@@ -1,4 +1,4 @@
-import mongoose from "mongoose"
+import mongoose from "mongoose";
 
 const skillSchema = new mongoose.Schema(
   {
@@ -30,7 +30,11 @@ const skillSchema = new mongoose.Schema(
       default: true,
     },
   },
-  { timestamps: true },
-)
+  { timestamps: true }
+);
 
-export default mongoose.model("Skill", skillSchema)
+// Indexes
+skillSchema.index({ category: 1 });
+skillSchema.index({ order: 1 });
+
+export default mongoose.model("Skill", skillSchema);

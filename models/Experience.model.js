@@ -1,4 +1,4 @@
-import mongoose from "mongoose"
+import mongoose from "mongoose";
 
 const experienceSchema = new mongoose.Schema(
   {
@@ -49,7 +49,12 @@ const experienceSchema = new mongoose.Schema(
       default: true,
     },
   },
-  { timestamps: true },
-)
+  { timestamps: true }
+);
 
-export default mongoose.model("Experience", experienceSchema)
+// Indexes
+experienceSchema.index({ type: 1 });
+experienceSchema.index({ startDate: -1 });
+experienceSchema.index({ isVisible: 1 });
+
+export default mongoose.model("Experience", experienceSchema);

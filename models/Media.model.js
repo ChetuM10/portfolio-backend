@@ -1,4 +1,4 @@
-import mongoose from "mongoose"
+import mongoose from "mongoose";
 
 const mediaSchema = new mongoose.Schema(
   {
@@ -35,7 +35,11 @@ const mediaSchema = new mongoose.Schema(
       default: "",
     },
   },
-  { timestamps: true },
-)
+  { timestamps: true }
+);
 
-export default mongoose.model("Media", mediaSchema)
+// Indexes
+mediaSchema.index({ publicId: 1 });
+mediaSchema.index({ createdAt: -1 });
+
+export default mongoose.model("Media", mediaSchema);

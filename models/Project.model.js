@@ -1,5 +1,5 @@
-import mongoose from "mongoose"
-import slugify from "slugify"
+import mongoose from "mongoose";
+import slugify from "slugify";
 
 const projectSchema = new mongoose.Schema(
   {
@@ -50,14 +50,19 @@ const projectSchema = new mongoose.Schema(
       default: true,
     },
   },
-  { timestamps: true },
-)
+  { timestamps: true }
+);
+
+// Indexes (slug index auto-created via unique:true in schema)
+projectSchema.index({ category: 1 });
+projectSchema.index({ featured: 1, isVisible: 1 });
+projectSchema.index({ createdAt: -1 });
 
 projectSchema.pre("save", function (next) {
   if (this.isModified("title")) {
-    this.slug = slugify(this.title, { lower: true, strict: true })
+    this.slug = slugify(this.title, { lower: true, strict: true });
   }
-  next()
-})
+  next();
+});
 
-export default mongoose.model("Project", projectSchema)
+export default mongoose.model("Project", projectSchema);

@@ -1,4 +1,4 @@
-import mongoose from "mongoose"
+import mongoose from "mongoose";
 
 const contactSchema = new mongoose.Schema(
   {
@@ -31,7 +31,11 @@ const contactSchema = new mongoose.Schema(
       default: false,
     },
   },
-  { timestamps: true },
-)
+  { timestamps: true }
+);
 
-export default mongoose.model("Contact", contactSchema)
+// Indexes
+contactSchema.index({ isArchived: 1, createdAt: -1 });
+contactSchema.index({ isRead: 1 });
+
+export default mongoose.model("Contact", contactSchema);
