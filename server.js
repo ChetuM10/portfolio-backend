@@ -51,6 +51,22 @@ app.use("/api", globalLimiter);
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
+// Root welcome route
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "Portfolio CMS API",
+    version: "1.0.0",
+    endpoints: {
+      health: "/api/health",
+      about: "/api/about",
+      projects: "/api/projects",
+      blogs: "/api/blogs",
+      contact: "/api/contact",
+    },
+  });
+});
+
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/about", aboutRoutes);
