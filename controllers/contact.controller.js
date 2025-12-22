@@ -1,5 +1,7 @@
-import Contact from "../models/Contact.model.js"
-import nodemailer from "nodemailer"
+import Contact from "../models/Contact.model.js";
+import nodemailer from "nodemailer";
+import { paginateQuery } from "../utils/pagination.js";
+import logger from "../utils/logger.js";
 
 // Create transporter for sending emails
 const createTransporter = () => {
@@ -10,49 +12,63 @@ const createTransporter = () => {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
     },
-  })
-}
+  });
+};
 
 // @desc    Get all messages
 // @route   GET /api/contact
 export const getMessages = async (req, res) => {
   try {
-    const { archived } = req.query
-    const filter = {}
-    if (archived === "true") filter.isArchived = true
-    else filter.isArchived = false
+    const { archived, read } = req.query;
+    const filter = {};
 
-    const messages = await Contact.find(filter).sort({ createdAt: -1 })
-    res.json({ success: true, data: messages })
+    if (archived === "true") filter.isArchived = true;
+    else filter.isArchived = false;
+
+    if (read === "true") filter.isRead = true;
+    else if (read === "false") filter.isRead = false;
+
+    const { data, pagination } = await paginateQuery(
+      Contact,
+      filter,
+      req.query,
+      {
+        sort: { createdAt: -1 },
+      }
+    );
+
+    res.json({ success: true, data, pagination });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};
 
 // @desc    Get single message
 // @route   GET /api/contact/:id
 export const getMessage = async (req, res) => {
   try {
-    const message = await Contact.findById(req.params.id)
+    const message = await Contact.findById(req.params.id);
     if (!message) {
-      return res.status(404).json({ success: false, message: "Message not found" })
+      return res
+        .status(404)
+        .json({ success: false, message: "Message not found" });
     }
-    res.json({ success: true, data: message })
+    res.json({ success: true, data: message });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};
 
 // @desc    Create message (public endpoint)
 // @route   POST /api/contact
 export const createMessage = async (req, res) => {
   try {
-    const message = await Contact.create(req.body)
+    const message = await Contact.create(req.body);
 
     // Send email notification (optional)
     if (process.env.SMTP_HOST && process.env.SMTP_USER) {
       try {
-        const transporter = createTransporter()
+        const transporter = createTransporter();
         await transporter.sendMail({
           from: process.env.EMAIL_FROM,
           to: process.env.EMAIL_FROM,
@@ -66,56 +82,70 @@ export const createMessage = async (req, res) => {
             <p><strong>Message:</strong></p>
             <p>${req.body.message}</p>
           `,
-        })
+        });
       } catch (emailError) {
-        console.error("Email sending failed:", emailError)
+        console.error("Email sending failed:", emailError);
       }
     }
 
-    res.status(201).json({ success: true, data: message })
+    res.status(201).json({ success: true, data: message });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};
 
 // @desc    Mark message as read
 // @route   PUT /api/contact/:id/read
 export const markAsRead = async (req, res) => {
   try {
-    const message = await Contact.findByIdAndUpdate(req.params.id, { isRead: true }, { new: true })
+    const message = await Contact.findByIdAndUpdate(
+      req.params.id,
+      { isRead: true },
+      { new: true }
+    );
     if (!message) {
-      return res.status(404).json({ success: false, message: "Message not found" })
+      return res
+        .status(404)
+        .json({ success: false, message: "Message not found" });
     }
-    res.json({ success: true, data: message })
+    res.json({ success: true, data: message });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};
 
 // @desc    Archive message
 // @route   PUT /api/contact/:id/archive
 export const archiveMessage = async (req, res) => {
   try {
-    const message = await Contact.findByIdAndUpdate(req.params.id, { isArchived: true }, { new: true })
+    const message = await Contact.findByIdAndUpdate(
+      req.params.id,
+      { isArchived: true },
+      { new: true }
+    );
     if (!message) {
-      return res.status(404).json({ success: false, message: "Message not found" })
+      return res
+        .status(404)
+        .json({ success: false, message: "Message not found" });
     }
-    res.json({ success: true, data: message })
+    res.json({ success: true, data: message });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};
 
 // @desc    Delete message
 // @route   DELETE /api/contact/:id
 export const deleteMessage = async (req, res) => {
   try {
-    const message = await Contact.findByIdAndDelete(req.params.id)
+    const message = await Contact.findByIdAndDelete(req.params.id);
     if (!message) {
-      return res.status(404).json({ success: false, message: "Message not found" })
+      return res
+        .status(404)
+        .json({ success: false, message: "Message not found" });
     }
-    res.json({ success: true, data: {} })
+    res.json({ success: true, data: {} });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};

@@ -1,40 +1,53 @@
-import Service from "../models/Service.model.js"
+import Service from "../models/Service.model.js";
+import { paginateQuery } from "../utils/pagination.js";
 
 // @desc    Get all services
 // @route   GET /api/services
 export const getServices = async (req, res) => {
   try {
-    const services = await Service.find({ isVisible: true }).sort({ order: 1 })
-    res.json({ success: true, data: services })
+    const filter = { isVisible: true };
+
+    const { data, pagination } = await paginateQuery(
+      Service,
+      filter,
+      req.query,
+      {
+        sort: { order: 1 },
+      }
+    );
+
+    res.json({ success: true, data, pagination });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};
 
 // @desc    Get single service
 // @route   GET /api/services/:id
 export const getService = async (req, res) => {
   try {
-    const service = await Service.findById(req.params.id)
+    const service = await Service.findById(req.params.id);
     if (!service) {
-      return res.status(404).json({ success: false, message: "Service not found" })
+      return res
+        .status(404)
+        .json({ success: false, message: "Service not found" });
     }
-    res.json({ success: true, data: service })
+    res.json({ success: true, data: service });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};
 
 // @desc    Create service
 // @route   POST /api/services
 export const createService = async (req, res) => {
   try {
-    const service = await Service.create(req.body)
-    res.status(201).json({ success: true, data: service })
+    const service = await Service.create(req.body);
+    res.status(201).json({ success: true, data: service });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};
 
 // @desc    Update service
 // @route   PUT /api/services/:id
@@ -43,26 +56,30 @@ export const updateService = async (req, res) => {
     const service = await Service.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
-    })
+    });
     if (!service) {
-      return res.status(404).json({ success: false, message: "Service not found" })
+      return res
+        .status(404)
+        .json({ success: false, message: "Service not found" });
     }
-    res.json({ success: true, data: service })
+    res.json({ success: true, data: service });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};
 
 // @desc    Delete service
 // @route   DELETE /api/services/:id
 export const deleteService = async (req, res) => {
   try {
-    const service = await Service.findByIdAndDelete(req.params.id)
+    const service = await Service.findByIdAndDelete(req.params.id);
     if (!service) {
-      return res.status(404).json({ success: false, message: "Service not found" })
+      return res
+        .status(404)
+        .json({ success: false, message: "Service not found" });
     }
-    res.json({ success: true, data: {} })
+    res.json({ success: true, data: {} });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message })
+    res.status(500).json({ success: false, message: error.message });
   }
-}
+};

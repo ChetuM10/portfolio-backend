@@ -4,10 +4,14 @@ dotenv.config();
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import corsOptions from "./config/cors.js";
 import { globalLimiter } from "./config/rateLimiter.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { requestLogger } from "./middleware/requestLogger.js";
+import { responseTime, metrics } from "./middleware/responseTime.js";
+import logger from "./utils/logger.js";
 
 // Route imports
 import authRoutes from "./routes/auth.routes.js";
@@ -36,6 +40,10 @@ app.use(
 // CORS
 app.use(cors(corsOptions));
 
+// Request logging and response time tracking
+app.use(requestLogger);
+app.use(responseTime);
+
 // Rate Limiting
 app.use("/api", globalLimiter);
 
@@ -55,12 +63,40 @@ app.use("/api/services", serviceRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/upload", uploadRoutes);
 
-// Health check
-app.get("/api/health", (req, res) => {
+// Health check endpoint (enhanced)
+app.get("/api/health", async (req, res) => {
+  const dbStatus =
+    mongoose.connection.readyState === 1 ? "connected" : "disconnected";
+  const memoryUsage = process.memoryUsage();
+  const responseTimeStats = metrics.getStats();
+
+  const healthStatus = dbStatus === "connected" ? "healthy" : "unhealthy";
+  const statusCode = dbStatus === "connected" ? 200 : 503;
+
+  res.status(statusCode).json({
+    success: dbStatus === "connected",
+    status: healthStatus,
+    uptime: metrics.getUptime(),
+    database: dbStatus,
+    memory: {
+      used: `${Math.round(memoryUsage.heapUsed / 1024 / 1024)}MB`,
+      total: `${Math.round(memoryUsage.heapTotal / 1024 / 1024)}MB`,
+    },
+    responseTime: {
+      avg: responseTimeStats.avg,
+      p95: responseTimeStats.p95,
+      p99: responseTimeStats.p99,
+      samples: responseTimeStats.count,
+    },
+  });
+});
+
+// Metrics endpoint
+app.get("/api/metrics", (req, res) => {
+  const metricsData = metrics.getMetrics();
   res.json({
     success: true,
-    status: "ok",
-    message: "Portfolio CMS API is running",
+    data: metricsData,
   });
 });
 
@@ -73,7 +109,7 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(
+  logger.info(
     `Server running on port ${PORT} in ${
       process.env.NODE_ENV || "development"
     } mode`

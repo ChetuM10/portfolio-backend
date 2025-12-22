@@ -5,6 +5,22 @@ import { STRING_LIMITS } from "./common.js";
  * About page validators
  */
 
+// Custom URL validator that allows empty strings
+const optionalUrl = (fieldName, label) =>
+  body(fieldName)
+    .optional()
+    .trim()
+    .custom((value) => {
+      if (!value || value === "") return true;
+      // Basic URL check
+      try {
+        new URL(value);
+        return true;
+      } catch {
+        throw new Error(`${label} must be a valid URL`);
+      }
+    });
+
 export const updateAboutValidator = [
   body("title")
     .optional()
@@ -25,16 +41,8 @@ export const updateAboutValidator = [
     .withMessage(
       `Description must be under ${STRING_LIMITS.description.max} characters`
     ),
-  body("image")
-    .optional()
-    .trim()
-    .isURL()
-    .withMessage("Image must be a valid URL"),
-  body("resume")
-    .optional()
-    .trim()
-    .isURL()
-    .withMessage("Resume must be a valid URL"),
+  optionalUrl("image", "Image"),
+  optionalUrl("resume", "Resume"),
   body("stats").optional().isArray().withMessage("Stats must be an array"),
   body("stats.*.label")
     .optional()
@@ -50,29 +58,20 @@ export const updateAboutValidator = [
     .optional()
     .isObject()
     .withMessage("Social links must be an object"),
-  body("socialLinks.github")
-    .optional()
-    .trim()
-    .isURL()
-    .withMessage("GitHub URL must be valid"),
-  body("socialLinks.linkedin")
-    .optional()
-    .trim()
-    .isURL()
-    .withMessage("LinkedIn URL must be valid"),
-  body("socialLinks.twitter")
-    .optional()
-    .trim()
-    .isURL()
-    .withMessage("Twitter URL must be valid"),
-  body("socialLinks.instagram")
-    .optional()
-    .trim()
-    .isURL()
-    .withMessage("Instagram URL must be valid"),
+  optionalUrl("socialLinks.github", "GitHub URL"),
+  optionalUrl("socialLinks.linkedin", "LinkedIn URL"),
+  optionalUrl("socialLinks.twitter", "Twitter URL"),
+  optionalUrl("socialLinks.instagram", "Instagram URL"),
   body("socialLinks.email")
     .optional()
     .trim()
-    .isEmail()
-    .withMessage("Email must be valid"),
+    .custom((value) => {
+      if (!value || value === "") return true;
+      // Basic email check
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(value)) {
+        throw new Error("Email must be valid");
+      }
+      return true;
+    }),
 ];

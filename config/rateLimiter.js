@@ -16,6 +16,7 @@ export const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: false,
+  skip: () => process.env.NODE_ENV === "test", // Skip in test environment
 });
 
 // Moderate rate limiter for write operations (create, update, delete)

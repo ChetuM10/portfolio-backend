@@ -1,4 +1,5 @@
 import { AppError, ValidationError } from "../utils/errors.js";
+import logger from "../utils/logger.js";
 
 /**
  * Centralized error handling middleware
@@ -30,7 +31,8 @@ const handleJWTError = () =>
 const handleJWTExpiredError = () =>
   new AppError("Your session has expired. Please log in again.", 401);
 
-const sendErrorDev = (err, res) => {
+const sendErrorDev = (err, req, res) => {
+  logger.logError(err, req);
   res.status(err.statusCode).json({
     success: false,
     status: err.status,
@@ -41,7 +43,7 @@ const sendErrorDev = (err, res) => {
   });
 };
 
-const sendErrorProd = (err, res) => {
+const sendErrorProd = (err, req, res) => {
   // Operational, trusted error: send message to client
   if (err.isOperational) {
     res.status(err.statusCode).json({
@@ -51,7 +53,7 @@ const sendErrorProd = (err, res) => {
     });
   } else {
     // Programming or other unknown error: don't leak error details
-    console.error("ERROR 💥", err);
+    logger.logError(err, req);
     res.status(500).json({
       success: false,
       message: "Something went wrong. Please try again later.",
@@ -64,7 +66,7 @@ export const errorHandler = (err, req, res, next) => {
   err.status = err.status || "error";
 
   if (process.env.NODE_ENV === "development") {
-    sendErrorDev(err, res);
+    sendErrorDev(err, req, res);
   } else {
     let error = { ...err, message: err.message, name: err.name };
 
@@ -75,7 +77,7 @@ export const errorHandler = (err, req, res, next) => {
     if (err.name === "JsonWebTokenError") error = handleJWTError();
     if (err.name === "TokenExpiredError") error = handleJWTExpiredError();
 
-    sendErrorProd(error, res);
+    sendErrorProd(error, req, res);
   }
 };
 
